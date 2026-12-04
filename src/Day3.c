@@ -104,6 +104,48 @@ cleanup:
 }
 
 int day3_part2(char* input, int* ret_ptr, bool debug) {
-    PRINT("Not yet implemented");
-    return FAILURE;
+    int ret = FAILURE;
+    grid_t* grid = NULL;
+    char c = '\0';
+    char other_c[2] = { '\0' };
+    int tree_ct = 0;
+
+    TRY(make_grid(input, &grid, debug));
+
+    // maybe this would be more efficient if the grid found the trees while finding the dimensions?
+    for (int y = 0; y < grid->num_rows; y++) {
+        for (int x = 0; x < grid->row_size; x++) {
+            // check for a tree
+            TRY(read_from_grid(grid, x, y, &c));
+            if (c == '#') {
+                // move down and to the right to find another square corner. 
+                // This time exploring a lot more, drawing an edge instead of diagonal
+                for (int dx = 0; dx + x < grid->row_size; dx++) {
+                    for (int dy = 1; dy + y < grid->num_rows; dy++) {
+                        TRY(read_from_grid(grid, x+dx, y+dy, &other_c[0]));
+                        if (other_c[0] == '#') {
+                            // that's two corners, check the other two
+                            // far corner
+                            if (SUCCESS != read_from_grid(grid, x+dx-dy, y+dy+dx, &other_c[0])) {
+                                continue; // the TRY() macro will goto cleanup on failure, we just want to skip this check
+                            }
+                            // invert for close corner
+                            if (SUCCESS != read_from_grid(grid, x-dy, y+dx, &other_c[1])){
+                                continue; // the TRY() macro will goto cleanup on failure, we just want to skip this check
+                            };
+                            if (other_c[0] == '#' && other_c[1] == '#') {
+                                tree_ct++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    *ret_ptr = tree_ct;
+    ret = SUCCESS;
+cleanup:
+    FREE(grid);
+    return ret;
 }
