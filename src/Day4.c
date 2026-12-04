@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <string.h>
 
 #include "utils.h"
 
@@ -74,7 +75,68 @@ cleanup:
 
 int day4_part2(char* input, int* ret_ptr, bool debug) {
     int ret = FAILURE;
-    *ret_ptr = -1;
-    PRINT("Not yet implemented\n");
+    int input_len = strlen(input);
+    char* clean_input = NULL;
+    char* this_c = NULL;
+    int idx = 0;
+    bool solution = false;
+    int needed_ins = 0;
+    char* ins = NULL;
+
+    // first try, what if we do the same thing we were doing, but ignore newlines?
+    // which firstly since we are using indices, requires a version with the newlines removed
+    clean_input = CALLOC(input_len);  // will end up too long but eh fine
+    this_c = clean_input;
+    while (*input != '\0') {
+        if (*input != '\n') {
+            *(this_c++) = *input;
+        }
+        input++;
+    }
+    PRINT("Trying to find a solution for long line '%s'\n", clean_input);
+
+    while (!solution) {
+        // increase the number of necessary instructions by 1
+        needed_ins++;
+
+        // start with all '?'
+        if (needed_ins > input_len) {
+            THROW("somehow needed more instructions than our max line size");
+        }
+        // except that this time, so we don't have to iterate a whole thing,
+        // we're just going to calloc so we get a buffer of all 0s
+        FREE(ins);
+        ins = CALLOC(needed_ins);
+
+        // iterate the line
+        for (idx = 0; ; idx++) {
+            PRINT("Checking if %d will work...\n", needed_ins);
+            // if we hit end of the string, we're good
+            if (clean_input[idx] == '\0') {
+                solution = true;
+                PRINT("got a solution with %d instructions\n\n", needed_ins);
+                break;
+            }
+
+            // if this char is '?', or if our current instruction set matches it, ignore
+            if (clean_input[idx] == '?' || clean_input[idx] == ins[idx % needed_ins]) {
+                continue;
+            }
+
+            // if our current instruction set has '\0' (nothing set yet), put the needed one in
+            if (ins[idx % needed_ins] == '\0') {
+                ins[idx % needed_ins] = clean_input[idx];
+            } else {
+                // this instruction set won't work
+                break;
+            }
+        }
+    }
+
+    *ret_ptr = needed_ins;
+    ret = SUCCESS;
+cleanup:
+    FREE(clean_input);
+    FREE(ins);
     return ret;
 }
