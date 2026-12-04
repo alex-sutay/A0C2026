@@ -79,7 +79,6 @@ int main() {
             } else {
                 if (custom_path) {
                     TRY(read_file(custom_path, &input_data));
-                    printf("after custom path");
                 } else {
                     TRY(read_file(input_files[day-1], &input_data));
                 }
