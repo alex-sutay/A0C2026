@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -33,7 +34,7 @@ int read_file(char* path, char** ret_ptr) {
     *ret_ptr = buff;
     buff = NULL;
 cleanup:
-    FREE(fp);
+    CLOSE(fp);
     FREE(buff);
     return ret;
 }
@@ -53,6 +54,29 @@ int read_input_no_newline(char* input, int input_size) {
         }
     } else {
         THROW("got no input");
+    }
+
+    ret = SUCCESS;
+cleanup:
+    return ret;
+}
+
+int read_input_until_empty_line(char* input, int input_size) {
+    int ret = FAILURE;
+    int offset = 0;
+
+    while (true) {
+        if (fgets(input + offset, input_size - offset, stdin) == NULL) {
+            THROW("fgets() failed");
+        }
+
+        // if we read just a newline, it's empty line, done
+        if (input[offset] == '\n') {
+            input[offset-1] = '\0';  // (we don't actually want to include the empty line)
+            break;
+        }
+
+        offset = (int)strlen(input);
     }
 
     ret = SUCCESS;

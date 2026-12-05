@@ -75,7 +75,7 @@ cleanup:
 
 int day4_part2(char* input, int* ret_ptr, bool debug) {
     int ret = FAILURE;
-    int input_len = strlen(input);
+    size_t input_len = strlen(input);
     char* clean_input = NULL;
     char* this_c = NULL;
     int idx = 0;

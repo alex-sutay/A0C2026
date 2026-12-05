@@ -26,16 +26,16 @@ int main() {
                "c:\tEnter a custom data string (instead of a file)\nr:\tReset to default data file\n\n");
         for (int i = 1; i <= DAYS_SO_FAR; i++) {
             // building on windows moment.
-            _printf_p("%1$d:\tRun day %1$d's challenge\n%1$da:\tRun day %1$d's second challenge\n\n", i);
+            _printf_p("%1$d:\tRun day %1$d's challenge\n%1$da:\tRun day %1$d's second challenge\n", i);
         }
-        printf("e: exit\n> ");
+        printf("\ne: exit\n> ");
 
         TRY(read_input_no_newline(input, sizeof(input)));
         
         switch (input[0])
         {
         case 's':  // show
-            printf("Input mode: %s\n\tdata: %s\nDebug mode: %s\n\n", 
+            printf("Input mode: %s\n\tdata: '%s'\nDebug mode: %s\n\n", 
                    custom_path ? "Custom data file path" : (custom_data ? "Custom data" : "Default file path"), 
                    custom_path ? custom_path : (custom_data ? custom_data : "(Default based on the day)"), 
                    debug ? "Enabled" : "Disabled");
@@ -56,7 +56,7 @@ int main() {
             FREE(custom_data);
             custom_data = CALLOC(INPUT_BUFF_MAX);
             printf("custom data > ");
-            TRY(read_input_no_newline(custom_data, INPUT_BUFF_MAX));
+            TRY(read_input_until_empty_line(custom_data, INPUT_BUFF_MAX));
             break;
         case 'r':  // reset
             debug = false;

@@ -14,3 +14,4 @@
 
 int read_file(char* path, char** ret_ptr);
 int read_input_no_newline(char* input, int input_size);
+int read_input_until_empty_line(char* input, int input_size);
