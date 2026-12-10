@@ -215,7 +215,7 @@ cleanup:
     return ret;
 }
 
-int day5(char* input, int* ret_ptr, bool debug) {
+int day5(char* input, char** ret_ptr, bool debug) {
     int ret = FAILURE;
     int val = 0;
     button_t* buttons[MAX_BUTTONS] = { NULL };
@@ -238,7 +238,7 @@ int day5(char* input, int* ret_ptr, bool debug) {
         }
     }
 
-    *ret_ptr = val;
+    TRY(int_to_string(val, ret_ptr));
     ret = SUCCESS;
 cleanup:
     g_possible_dirty = true;
@@ -248,7 +248,7 @@ cleanup:
     return ret;
 }
 
-int day5_part2(char* input, int* ret_ptr, bool debug) {
+int day5_part2(char* input, char** ret_ptr, bool debug) {
     int ret = FAILURE;
     int val = 0;
     button_t* buttons[MAX_BUTTONS] = { NULL };
@@ -271,7 +271,7 @@ int day5_part2(char* input, int* ret_ptr, bool debug) {
         }
     }
 
-    *ret_ptr = val;
+    TRY(int_to_string(val, ret_ptr));
     ret = SUCCESS;
 cleanup:
     g_possible_dirty = true;

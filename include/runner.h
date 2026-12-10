@@ -10,7 +10,7 @@
 
 #define DAYS_SO_FAR 7
 
-typedef int (*challenge_t)(char* input, int* ret_ptr, bool debug);
+typedef int (*challenge_t)(char* input, char** ret_ptr, bool debug);
 
 challenge_t challenges[DAYS_SO_FAR][2] = {
     {day1, day1_part2},

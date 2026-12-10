@@ -6,7 +6,7 @@
 // maximum number of instructions
 #define MAX_BUFF_SIZE 16
 
-int day4(char* input, int* ret_ptr, bool debug) {
+int day4(char* input, char** ret_ptr, bool debug) {
     int ret = FAILURE;
     char* this_line = NULL;
     int idx = 0;
@@ -67,13 +67,13 @@ int day4(char* input, int* ret_ptr, bool debug) {
         input += idx;
     }
 
-    *ret_ptr = total;
+    TRY(int_to_string(total, ret_ptr));
     ret = SUCCESS;
 cleanup:
     return ret;
 }
 
-int day4_part2(char* input, int* ret_ptr, bool debug) {
+int day4_part2(char* input, char** ret_ptr, bool debug) {
     int ret = FAILURE;
     size_t input_len = strlen(input);
     char* clean_input = NULL;
@@ -133,7 +133,7 @@ int day4_part2(char* input, int* ret_ptr, bool debug) {
         }
     }
 
-    *ret_ptr = needed_ins;
+    TRY(int_to_string(needed_ins, ret_ptr));
     ret = SUCCESS;
 cleanup:
     FREE(clean_input);

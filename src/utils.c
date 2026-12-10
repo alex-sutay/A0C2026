@@ -83,3 +83,20 @@ int read_input_until_empty_line(char* input, int input_size) {
 cleanup:
     return ret;
 }
+
+int int_to_string(int x, char** ret_ptr) {
+    int ret = FAILURE;
+    int size = (int)log10(x) + 2;
+    char* str = CALLOC(size);
+
+    if (-1 == snprintf(str, size, "%d", x)) {
+        THROW("snprintf failure");
+    }
+
+    *ret_ptr = str;
+    str = NULL;
+    ret = SUCCESS;
+cleanup:
+    FREE(str);
+    return ret;
+}

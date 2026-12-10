@@ -16,7 +16,7 @@ int less_than(int a, int b) {
     return (!b) || (a && a < b);  // workaround for 0s
 }
 
-int day1_general(char* input, int* ret_ptr, bool debug, cmp_fun_t cmp_fun) {
+int day1_general(char* input, char** ret_ptr, bool debug, cmp_fun_t cmp_fun) {
     int ret = FAILURE;
     char* next_token = NULL;
     char* tok = strtok_s(input, "\n", &next_token);
@@ -55,18 +55,19 @@ int day1_general(char* input, int* ret_ptr, bool debug, cmp_fun_t cmp_fun) {
         counts[cur_max_idx] = 0;
     }
 
-    *ret_ptr = maxes[0] * maxes[1] * maxes[2];
+    TRY(int_to_string(maxes[0] * maxes[1] * maxes[2], ret_ptr));
 
-    PRINT("found values %d %d %d, for result %d\n", maxes[0], maxes[1], maxes[2], *ret_ptr);
+    PRINT("found values %d %d %d, for result %d\n", maxes[0], maxes[1], maxes[2], maxes[0] * maxes[1] * maxes[2]);
 
     ret = SUCCESS;
+cleanup:
     return ret;
 }
 
-int day1(char* input, int* ret_ptr, bool debug) {
+int day1(char* input, char** ret_ptr, bool debug) {
     return day1_general(input, ret_ptr, debug, greater_than);
 }
 
-int day1_part2(char* input, int* ret_ptr, bool debug) {
+int day1_part2(char* input, char** ret_ptr, bool debug) {
     return day1_general(input, ret_ptr, debug, less_than);
 }

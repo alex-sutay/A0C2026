@@ -65,7 +65,7 @@ cleanup:
     return ret;
 }
 
-int day3(char* input, int* ret_ptr, bool debug) {
+int day3(char* input, char** ret_ptr, bool debug) {
     int ret = FAILURE;
     grid_t* grid = NULL;
     char c = '\0';
@@ -96,14 +96,14 @@ int day3(char* input, int* ret_ptr, bool debug) {
         }
     }
 
-    *ret_ptr = tree_ct;
+    TRY(int_to_string(tree_ct, ret_ptr));
     ret = SUCCESS;
 cleanup:
     FREE(grid);
     return ret;
 }
 
-int day3_part2(char* input, int* ret_ptr, bool debug) {
+int day3_part2(char* input, char** ret_ptr, bool debug) {
     int ret = FAILURE;
     grid_t* grid = NULL;
     char c = '\0';
@@ -143,7 +143,7 @@ int day3_part2(char* input, int* ret_ptr, bool debug) {
         }
     }
 
-    *ret_ptr = tree_ct;
+    TRY(int_to_string(tree_ct, ret_ptr));
     ret = SUCCESS;
 cleanup:
     FREE(grid);

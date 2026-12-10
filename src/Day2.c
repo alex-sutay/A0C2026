@@ -23,7 +23,7 @@ int char_to_idx(char c, int* ret_idx) {
 }
 
 
-int day2(char* input, int* ret_ptr, bool debug) {
+int day2(char* input, char** ret_ptr, bool debug) {
     int ret = FAILURE;
     int at_idx = 0;
     int next_idx = 0;
@@ -45,15 +45,15 @@ int day2(char* input, int* ret_ptr, bool debug) {
         at_idx = next_idx;
     }
 
-    *ret_ptr = total;
     PRINT("Took %d steps\n", total);
+    TRY(int_to_string(total, ret_ptr));
     ret = SUCCESS;
 
 cleanup:
     return ret;
 }
 
-int day2_part2(char* input, int* ret_ptr, bool debug) {
+int day2_part2(char* input, char** ret_ptr, bool debug) {
     // I'm pretty sure the longest distance will always be:
     // All of the 'r' available in a row,
     // Move to next furthest input ('v' if available, else 'b', else 'g', etc.)
@@ -88,7 +88,7 @@ int day2_part2(char* input, int* ret_ptr, bool debug) {
     }
 
     PRINT("Maximum of %d steps\n", total);
-    *ret_ptr = total;
+    TRY(int_to_string(total, ret_ptr));
     ret = SUCCESS;
 
 cleanup:

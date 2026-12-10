@@ -20,6 +20,24 @@ typedef struct {
 
 hmap_entry_t g_hmap_array[MAP_SIZE] = { NULL };
 
+
+typedef enum {
+    AT,
+    AWAY_FROM,
+    BETWEEN,
+    LINE  // when it's part of a between, but not the middle part
+} clue_t;
+
+typedef struct {
+    clue_t clue;
+    int x;
+    int y;
+    char* ref1;
+    char* ref2;
+    bool checking;  // new for part 2, this means we're already checking it as part of the recursion, so we don't loop
+    void* next; // also new in part 2, these guys are sort of linked lists now. I'm not happy about it
+} location_t;
+
 // this is just stolen djb2. I'm not bothering to come up with my own hash function or import a crypto lib
 unsigned long hash(unsigned char *str)
 {
@@ -60,6 +78,13 @@ int add_to_map(char* key, void* item) {
     int key_hash_save = key_hash;
 
     while (g_hmap_array[key_hash].key) {
+        if (!strcmp(key, g_hmap_array[key_hash].key)) {
+            // matching key, overwrite...  (no longer generic, whoops)
+            FREE(((location_t*)g_hmap_array[key_hash].item)->ref1);
+            FREE(((location_t*)g_hmap_array[key_hash].item)->ref2);
+            FREE(g_hmap_array[key_hash].item);
+            break;
+        }
         key_hash = (key_hash + 1) % MAP_SIZE;
         if (key_hash == key_hash_save) {
             THROW("somehow the hashmap is full.");
@@ -74,21 +99,47 @@ cleanup:
     return ret;
 }
 
+bool in_map(char* key) {
+    int key_hash = hash(key) % MAP_SIZE;
+    int key_hash_save = key_hash;
+
+    while (g_hmap_array[key_hash].key) {
+        if (!strcmp(key, g_hmap_array[key_hash].key)) {
+            // matching key, it's in there
+            return true;
+        }
+        key_hash = (key_hash + 1) % MAP_SIZE;
+        if (key_hash == key_hash_save) {
+            // full hashmap? In any case we looped the whole thing and it's not in there
+            break;
+        }
+    }
+    
+    return false;
+}
+
 // tbh I don't think we need to remove from map.
 
-typedef enum {
-    AT,
-    AWAY_FROM,
-    BETWEEN
-} clue_t;
 
-typedef struct {
-    clue_t clue;
-    int x;
-    int y;
-    char* ref1;
-    char* ref2;
-} location_t;
+int append_in_map(char* key, location_t* item) {
+    int ret = FAILURE;
+    location_t* parent = NULL;
+
+    if (SUCCESS != get_from_map(key, &parent)) {
+        // not in map yet
+        TRY(add_to_map(key, item));
+    } else {
+        // walk to end of link chain
+        while (parent->next) {
+            parent = parent->next;
+        }
+        parent->next = item;
+    }
+
+    ret = SUCCESS;
+cleanup:
+    return ret;
+}
 
 
 int build_map(char* input, bool debug) {
@@ -96,6 +147,9 @@ int build_map(char* input, bool debug) {
     location_t* this_loc = NULL;
     char* this_key = NULL;
     size_t key_len = 0;
+    char* refs[2] = { 0 };
+    location_t* extra_loc = NULL;
+    char* extra_ref = NULL;
 
     while (*input) {
         if (*input == '\n') {
@@ -124,16 +178,33 @@ int build_map(char* input, bool debug) {
             case 'b':
                 this_loc->clue = BETWEEN;
                 input += 8; // skip past "between "
-                this_loc->ref1 = CALLOC(MAX_STR_LEN);
+                refs[0] = CALLOC(MAX_STR_LEN);
+                this_loc->ref1 = refs[0];
                 if (1 != sscanf_s(input, "%s", this_loc->ref1, MAX_STR_LEN)) {
                     THROW("sscanf failure");
                 }
                 input += strlen(this_loc->ref1) + 5; // skip past " and "
-                this_loc->ref2 = CALLOC(MAX_STR_LEN);
+                refs[1] = CALLOC(MAX_STR_LEN);
+                this_loc->ref2 = refs[1];
                 if (1 != sscanf_s(input, "%s", this_loc->ref2, MAX_STR_LEN)) {
                     THROW("sscanf failure");
                 }
                 input += strlen(this_loc->ref2);
+
+                // ALSO! Add the two refs as "line" types
+                for (int i = 0; i < 2; i++) {
+                    extra_ref = CALLOC(MAX_STR_LEN);
+                    strncpy_s(extra_ref, MAX_STR_LEN, refs[i], MAX_STR_LEN);
+                    extra_loc = CALLOC(sizeof(location_t));
+                    extra_loc->clue = LINE;
+                    extra_loc->ref1 = CALLOC(MAX_STR_LEN)
+                    strncpy_s(extra_loc->ref1, MAX_STR_LEN, refs[!i], MAX_STR_LEN);  // [!i] works since it's only a loop of 2
+                    extra_loc->ref2 = CALLOC(MAX_STR_LEN);
+                    strncpy_s(extra_loc->ref2, MAX_STR_LEN, this_key, MAX_STR_LEN);
+                    PRINT("Created clue for %s with type %d, coord (%d,%d), refs '%s', '%s'\n", 
+                        extra_ref, extra_loc->clue, extra_loc->x, extra_loc->y, extra_loc->ref1, extra_loc->ref2);
+                    TRY(append_in_map(extra_ref, extra_loc));
+                }
                 break;
             default:
                 this_loc->clue = AWAY_FROM;
@@ -148,10 +219,23 @@ int build_map(char* input, bool debug) {
                     THROW("sscanf failure");
                 }
                 input += strlen(this_loc->ref1);
+
+                // ALSO! This implies the ref is just as far away in the opposite direction
+                extra_ref = CALLOC(MAX_STR_LEN);
+                strncpy_s(extra_ref, MAX_STR_LEN, this_loc->ref1, MAX_STR_LEN);
+                extra_loc = CALLOC(sizeof(location_t));
+                extra_loc->clue = AWAY_FROM;
+                extra_loc->x = -this_loc->x;
+                extra_loc->y = -this_loc->y;
+                extra_loc->ref1 = CALLOC(MAX_STR_LEN)
+                strncpy_s(extra_loc->ref1, MAX_STR_LEN, this_key, MAX_STR_LEN);
+                PRINT("Created clue for %s with type %d, coord (%d,%d), refs '%s', '%s'\n", 
+                    extra_ref, extra_loc->clue, extra_loc->x, extra_loc->y, extra_loc->ref1, extra_loc->ref2);
+                TRY(append_in_map(extra_ref, extra_loc));
         }
         PRINT("Created clue for %s with type %d, coord (%d,%d), refs '%s', '%s'\n", 
               this_key, this_loc->clue, this_loc->x, this_loc->y, this_loc->ref1, this_loc->ref2);
-        TRY(add_to_map(this_key, this_loc));
+        TRY(append_in_map(this_key, this_loc));
     }
 
     ret = SUCCESS;
@@ -181,44 +265,86 @@ int get_coords(char* key, int* ret_x, int* ret_y, bool debug) {
     int tmp_x_2 = 0;
     int tmp_y_2 = 0;
     location_t* this_loc;
+    bool found = false;
 
     TRY(get_from_map(key, &this_loc));
-    PRINT("Looked up clue for %s, it's type %d, coord (%d,%d), refs '%s', '%s'\n", 
-          key, this_loc->clue, this_loc->x, this_loc->y, this_loc->ref1, this_loc->ref2);
 
-    // I think the recursion breaks on circular dependancy, but I also think that would mean it's impossible, so eh I leave it
-    switch (this_loc->clue) {
-        case AT:
-            *ret_x = this_loc->x;
-            *ret_y = this_loc->y;
-            break;
-        case AWAY_FROM:
-            TRY(get_coords(this_loc->ref1, &tmp_x, &tmp_y, debug));
-            *ret_x = this_loc->x + tmp_x;
-            *ret_y = this_loc->y + tmp_y;
-            break;
-        case BETWEEN:
-            TRY(get_coords(this_loc->ref1, &tmp_x, &tmp_y, debug));
-            TRY(get_coords(this_loc->ref2, &tmp_x_2, &tmp_y_2, debug));
-            *ret_x = (tmp_x + tmp_x_2) / 2;
-            *ret_y = (tmp_y + tmp_y_2) / 2;
-            break;
-        default:
-            THROW("Got unknown clue type %d", this_loc->clue);
+    /////  CURRENT THEORY : Order matters. We're locking in a bad order, so later checks are locked out and exhausting their options
+    // when really they could work if we weren't searching this way.
+    // hm. So, that makes it complicated.
+
+    if (this_loc->checking == true) {
+        // already checking this location, don't loop
+        THROW("already checking for %s, not looping", key);
+    }
+
+    this_loc->checking = true;
+
+    while (!found) {
+        PRINT("Next clue for %s, it's type %d, coord (%d,%d), refs '%s', '%s'\n", 
+            key, this_loc->clue, this_loc->x, this_loc->y, this_loc->ref1, this_loc->ref2);
+        switch (this_loc->clue) {
+            case AT:
+                *ret_x = this_loc->x;
+                *ret_y = this_loc->y;
+                found = true;
+                break;
+            case AWAY_FROM:
+                if (SUCCESS != get_coords(this_loc->ref1, &tmp_x, &tmp_y, debug)) {
+                    break;
+                }
+                *ret_x = this_loc->x + tmp_x;
+                *ret_y = this_loc->y + tmp_y;
+                found = true;
+                break;
+            case BETWEEN:
+                if (SUCCESS != get_coords(this_loc->ref1, &tmp_x, &tmp_y, debug)) {
+                    break;
+                }
+                if (SUCCESS != get_coords(this_loc->ref2, &tmp_x_2, &tmp_y_2, debug)) {
+                    break;
+                }
+                *ret_x = (tmp_x + tmp_x_2) / 2;
+                *ret_y = (tmp_y + tmp_y_2) / 2;
+                found = true;
+                break;
+            case LINE:
+                // ref 2 is the middle
+                if (SUCCESS != get_coords(this_loc->ref1, &tmp_x, &tmp_y, debug)) {
+                    break;
+                }
+                if (SUCCESS != get_coords(this_loc->ref2, &tmp_x_2, &tmp_y_2, debug)) {
+                    break;
+                }
+                *ret_x = tmp_x_2 + (tmp_x_2 - tmp_x);
+                *ret_y = tmp_y_2 + (tmp_y_2 - tmp_y);
+                found = true;
+                break;
+            default:
+                THROW("Got unknown clue type %d", this_loc->clue);
+        }
+        if (!found) {
+            this_loc = this_loc->next;
+            if (!this_loc) {
+                THROW("trying to key %s ran out of options", key);
+            }
+        }
     }
 
     PRINT("Found the coords of %s to be (%d,%d)\n", key, *ret_x, *ret_y);
 
+    this_loc->checking = false;
     ret = SUCCESS;
 cleanup:
     return ret;
 }
 
 
-int day7(char* input, int* ret_ptr, bool debug) {
+int day7(char* input, char** ret_ptr, bool debug) {
     int ret = FAILURE;
     int x = 0;
     int y = 0;
+    char* ret_str = NULL;
 
     // build the map from the input
     TRY(build_map(input, debug));
@@ -226,8 +352,11 @@ int day7(char* input, int* ret_ptr, bool debug) {
     // get the shovel
     TRY(get_coords("SHOVEL", &x, &y, debug));
     
-    // temporary until I adjust main to accept a ret string instead of a ret int
-    printf("SHOVEL is at (%d, %d)\n", x, y);
+    ret_str = CALLOC(32); // I'm not going to bother counting for efficiency
+    if (-1 == snprintf(ret_str, 32, "(%d,%d)", x, y)) {
+        THROW("snprintf failure");
+    }
+    *ret_ptr = ret_str;
 
     ret = SUCCESS;
 cleanup:
@@ -235,8 +364,36 @@ cleanup:
     return ret;
 }
 
-int day7_part2(char* input, int* ret_ptr, bool debug) {
-    *ret_ptr = -1;
-    PRINT("Not yet implemented");
-    return FAILURE;
+int day7_part2(char* input, char** ret_ptr, bool debug) {
+    int ret = FAILURE;
+    int x = 0;
+    int y = 0;
+    char* ret_str = NULL;
+    // Ah they got me. So 'X' is part of a between clue, not explicitly stated where it is.
+    // No matter, I will make the map builder more complex. In this build, betweens get an extra type
+    
+    // ok so that doesn't fully solve the problem. It's not the only one that's backwards.
+    // I think we also need to do the offsets backwards.
+    // so, we're probably going to need multiple entries in the hashmap.
+    // which means it's tragically linked list time.
+    // so that is unfortunate. I'm going to leave the memory leaking for now because ughhhhh
+    // also I'll need a way while recursing to indicate that we are in a loop and go back up.
+
+    // build the map from the input
+    TRY(build_map(input, debug));
+
+    PRINT("\n\n ~~ MAP BUILT, BEGINNING THE SEARCH ~~ \n\n")
+
+    TRY(get_coords("X", &x, &y, debug));
+    
+    ret_str = CALLOC(32); // I'm not going to bother counting for efficiency
+    if (-1 == snprintf(ret_str, 32, "(%d,%d)", x, y)) {
+        THROW("snprintf failure");
+    }
+    *ret_ptr = ret_str;
+
+    ret = SUCCESS;
+cleanup:
+    destroy_map();
+    return ret;
 }

@@ -15,7 +15,7 @@ int main() {
     char input[5] = { '\0' };
     int day = 0;
     bool extra = false;
-    int result = 0;
+    char* result = NULL;
     bool cont = true;
 
     printf("Welcome to my Advent of Code 2026 solutions.\n\n");
@@ -94,7 +94,8 @@ int main() {
 
             // solve the challenge
             TRY(challenges[day-1][extra](input_data, &result, debug));
-            printf("Result for day %d%s: %d\n\n", day, extra ? " bonus" : "", result);
+            printf("Result for day %d%s: %s\n\n", day, extra ? " bonus" : "", result);
+            FREE(result);
 
             // clean up this run
             if (custom_data) {
