@@ -3,68 +3,6 @@
 
 #include "utils.h"
 
-typedef struct {
-    char* raw_data;
-    int row_size;
-    int num_rows;
-} grid_t;
-
-int make_grid(char* input, grid_t** ret_grid, bool debug) {
-    int ret = FAILURE;
-    grid_t* grid = NULL;
-    char* reader = NULL;
-
-    grid = CALLOC(sizeof(grid_t));
-    grid->raw_data = input;
-
-
-    // count the number of items in the row
-    for (reader = input; *reader != '\n' && *reader != '\0'; reader++) {
-        grid->row_size++;
-    }
-    if (*reader == '\0') {
-        THROW("Didn't find a newline");
-    }
-    PRINT("Found %d items per row\n", grid->row_size);
-
-    // count the number of rows
-    grid->num_rows = 1;
-    for (; *reader != '\0'; reader++) {
-        if (*reader == '\n') {
-            grid->num_rows++;
-        }
-    }
-    PRINT("Found %d rows\n", grid->num_rows);
-
-    ret = SUCCESS;
-    *ret_grid = grid;
-    grid = NULL;
-cleanup:
-    FREE(grid);
-    return ret;
-}
-
-void destroy_grid(grid_t* grid) {
-    FREE(grid);
-}
-
-int read_from_grid(grid_t* grid, int x, int y, char* ret_c) {
-    // x is across, y is down, (0,0) is top left
-    int ret = FAILURE;
-    if (x >= grid->row_size || x < 0) {
-        THROW("Invalid x value");
-    }
-    if (y >= grid->num_rows || y < 0) {
-        THROW("Invalid y value");
-    }
-
-    *ret_c = grid->raw_data[(y * (grid->row_size + 1)) + x];
-
-    ret = SUCCESS;
-cleanup:
-    return ret;
-}
-
 int day3(char* input, char** ret_ptr, bool debug) {
     int ret = FAILURE;
     grid_t* grid = NULL;

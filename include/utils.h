@@ -17,3 +17,15 @@ int read_input_no_newline(char* input, int input_size);
 int read_input_until_empty_line(char* input, int input_size);
 
 int int_to_string(int x, char** ret_ptr);
+int double_to_string(double x, char** ret_ptr);
+
+typedef struct {
+    char* raw_data;
+    int row_size;
+    int num_rows;
+} grid_t;
+
+int make_grid(char* input, grid_t** ret_grid, bool debug);
+void destroy_grid(grid_t* grid);
+int read_from_grid(grid_t* grid, int x, int y, char* ret_c);
+int set_in_grid(grid_t* grid, int x, int y, char c);
