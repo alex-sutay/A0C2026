@@ -10,8 +10,9 @@
 #include "Day8.h"
 #include "Day9.h"
 #include "Day10.h"
+#include "Day11.h"
 
-#define DAYS_SO_FAR 10
+#define DAYS_SO_FAR 11
 
 typedef int (*challenge_t)(char* input, char** ret_ptr, bool debug);
 
@@ -26,6 +27,7 @@ challenge_t challenges[DAYS_SO_FAR][2] = {
     {day8, day8_part2},
     {day9, day9_part2},
     {day10, day10_part2},
+    {day11, day11_part2},
 };
 
 char input_files[DAYS_SO_FAR][16] = {
@@ -39,4 +41,5 @@ char input_files[DAYS_SO_FAR][16] = {
     "data/day8.txt",
     "data/day9.txt",
     "data/day10.txt",
+    "data/day11.txt",
 };
