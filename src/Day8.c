@@ -88,6 +88,75 @@ cleanup:
     return ret;
 }
 
+#define MAX_BLOCKS_PROBABLY 100000000
+double g_block_bounds[MAX_BLOCKS_PROBABLY] = { 0 };
+
+char get_char_at_idx(char* seed, double idx, bool debug) {
+    int block = 0;
+    int inner_idx = 0;
+    double match_idx =0;
+
+    // find what block it's in
+    for (block = 0; block < MAX_BLOCKS_PROBABLY; block++) {
+        if (idx <= g_block_bounds[block]) {
+            break;
+        }
+    }
+
+    if (block == 0) {
+        // it's in the string
+        PRINT("idx %f is in the str: %c", idx, seed[(int)idx-1]);
+        return seed[(int)idx-1];
+    }
+
+    // calc index within the block (if there's only 1,000 or so blocks, inner idx is capped at each block size, this will be an int)
+    inner_idx = (int)(g_block_bounds[block] - idx);
+
+    // calc the index of the matching char
+    match_idx = block + inner_idx;
+
+    PRINT("looking at idx %f, it's in block %d, %d in the block, so it matched %f\n", 
+          idx, block, inner_idx, match_idx);
+
+    // return that one
+    return get_char_at_idx(seed, match_idx, debug);
+}
+
 int day8_part2(char* input, char** ret_ptr, bool debug) {
-    return FAILURE;
+    int ret = FAILURE;
+    char* seed_str = NULL;
+    int _pass_start = 0;
+    double pass_start = 0;
+    int pass_len = 0;
+    double block_boundary = 0;
+    char* ret_str = NULL;
+
+    TRY(parse_input(input, &seed_str, &_pass_start, &pass_len));
+
+    pass_start = ((double)_pass_start) + 100000000000000;
+ 
+    // populate the block bounds we need
+    block_boundary = (double)strlen(seed_str);
+    g_block_bounds[0] = block_boundary;
+    for (int i = 1; block_boundary < pass_start + pass_len; i++) {
+        if (i >= MAX_BLOCKS_PROBABLY) {
+            THROW("need more blocks");
+        }
+        block_boundary += i;
+        g_block_bounds[i] = block_boundary;
+        PRINT("Added %f block boundary\n", block_boundary);
+    }
+
+    // get the chars
+    ret_str = CALLOC(pass_len + 1);
+    for (int i = 0; i < pass_len; i++) {
+        ret_str[i] = get_char_at_idx(seed_str, pass_start + i, debug);
+    }
+
+    *ret_ptr = ret_str;
+    ret_str = NULL;
+    ret = SUCCESS;
+cleanup:
+    FREE(ret_str);
+    return ret;
 }
