@@ -50,7 +50,7 @@ int count_steps(grid_t* grid, int x, int y, int* ret_count, bool debug) {
 
 int day10(char* input, char** ret_ptr, bool debug) {
     int ret = FAILURE;
-    double total = 1; // 1 to start because we are going *= for today
+    bigint total = 1; // 1 to start because we are going *= for today
     char* next_grid_input = NULL;
     grid_t* this_grid = NULL;
     char c = '\0';
@@ -90,7 +90,7 @@ int day10(char* input, char** ret_ptr, bool debug) {
         this_grid = NULL;
     }
 
-    TRY(double_to_string(total, ret_ptr));
+    TRY(bigint_to_string(total, ret_ptr));
 
     ret = SUCCESS;
 cleanup:

@@ -151,7 +151,7 @@ int day9(char* input, char** ret_ptr, bool debug) {
     int ret = FAILURE;
     grid_t* grid = NULL;
     char c = '\0';
-    double total = 0;
+    bigint total = 0;
 
     TRY(make_grid(input, &grid, debug));
 
@@ -190,7 +190,7 @@ int day9(char* input, char** ret_ptr, bool debug) {
         }
     }
 
-    TRY(double_to_string(total, ret_ptr));
+    TRY(bigint_to_string(total, ret_ptr));
 
     ret = SUCCESS;
 cleanup:

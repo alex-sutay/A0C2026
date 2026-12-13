@@ -119,6 +119,23 @@ cleanup:
     return ret;
 }
 
+int bigint_to_string(bigint x, char** ret_ptr) {
+    int ret = FAILURE;
+    int size = snprintf(NULL, 0, "%lld", x) + 1;  // cheeky way to find out how many chars it would write without math (log10 wants other data types)
+    char* str = CALLOC(size);
+
+    if (-1 == snprintf(str, size, "%lld", x)) {
+        THROW("snprintf failure");
+    }
+
+    *ret_ptr = str;
+    str = NULL;
+    ret = SUCCESS;
+cleanup:
+    FREE(str);
+    return ret;
+}
+
 int make_grid(char* input, grid_t** ret_grid, bool debug) {
     int ret = FAILURE;
     grid_t* grid = NULL;

@@ -4,6 +4,8 @@
 #define SUCCESS 0
 #define FAILURE -1
 
+typedef long long bigint;
+
 #define PRINT(...) if (debug) { printf(__VA_ARGS__); }
 #define FREE(X) if (X) { free(X); X = NULL; }
 #define CLOSE(X) if (X) { fclose(X); X = NULL; }
@@ -18,6 +20,7 @@ int read_input_until_empty_line(char* input, int input_size);
 
 int int_to_string(int x, char** ret_ptr);
 int double_to_string(double x, char** ret_ptr);
+int bigint_to_string(bigint x, char** ret_ptr);
 
 typedef struct {
     char* raw_data;
